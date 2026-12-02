@@ -250,7 +250,7 @@ function Topbar({ fac }: { fac: FacultyDef }) {
       ) : (
         <div className="menu-wrap" ref={menuRef}>
           <button className="chip-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
-            <Icon name={onCampus ? 'school' : 'apartment'} />
+            <img className="chip-logo" src="/um-crest.png" alt="" />
             <span>
               {onCampus ? CAMPUS.name : fac.name}
               <span className="muted hide-sm" style={{ fontWeight: 500 }}>
@@ -262,7 +262,7 @@ function Topbar({ fac }: { fac: FacultyDef }) {
           {open && (
             <div className="menu" role="menu">
               <button role="menuitem" onClick={() => (setOpen(false), navigate('/'))}>
-                <Icon name="school" />
+                <img className="menu-logo" src="/um-crest.png" alt="" />
                 <span style={{ flex: 1 }}>
                   <b>{CAMPUS.name}</b>
                   <div className="muted" style={{ fontSize: 12 }}>

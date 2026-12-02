@@ -256,6 +256,13 @@ p {
   width: auto;
   flex: none;
 }
+/* Place crest at the start of a menu item (Universiti Malaya). */
+.menu .menu-logo {
+  height: 24px;
+  width: 20px;
+  object-fit: contain;
+  flex: none;
+}
 .page-head .page-logo + div {
   flex: 1 1 240px;
   min-width: 0;
@@ -1073,6 +1080,8 @@ th.right {
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--card);
+  /* Keeps the map's card, legend and panel (z 500–600) inside the map, under the top bar menus and drawers. */
+  isolation: isolate;
 }
 .campus-map-canvas {
   position: absolute;

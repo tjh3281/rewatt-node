@@ -32,7 +32,7 @@ export const APP_RULES = {
 export type AccountId = 'campus' | 'home' | 'elmina';
 
 export const ACCOUNTS: Record<AccountId, { name: string; place: string; initials: string; start: string; logo?: string }> = {
-  campus: { name: 'Facility Admin', place: 'Universiti Malaya', initials: 'FA', start: '/' },
+  campus: { name: 'Facility Admin', place: 'Universiti Malaya', initials: 'FA', start: '/', logo: '/um-crest.png' },
   home: { name: 'Home Owner', place: 'My Home', initials: 'HO', start: '/home' },
   elmina: { name: 'Elmina Management', place: 'City of Elmina · Sime Darby Property', initials: 'EM', start: '/elmina', logo: '/sdp-logo.png' },
 };

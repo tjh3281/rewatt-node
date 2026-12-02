@@ -50,7 +50,7 @@ export function Campus() {
 
   return (
     <>
-      <PageHead title={CAMPUS.name} subtitle={`Campus energy overview · ${FACULTIES.length} faculties · ${num(spaces)} teaching spaces`} />
+      <PageHead logo="/um-crest.png" title={CAMPUS.name}subtitle={`Campus energy overview · ${FACULTIES.length} faculties · ${num(spaces)} teaching spaces`} />
 
       <CampusMap
         pins={pins}

@@ -250,6 +250,12 @@ p {
   align-self: center;
   flex: none;
 }
+/* Place emblem in the top bar chip (City of Elmina). */
+.chip-btn .chip-logo {
+  height: 22px;
+  width: auto;
+  flex: none;
+}
 .page-head .page-logo + div {
   flex: 1 1 240px;
   min-width: 0;

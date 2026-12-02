@@ -225,8 +225,10 @@ function Topbar({ fac }: { fac: FacultyDef }) {
         <img src="/logo.png" alt="" />
       </Link>
       {account === 'elmina' ? (
+        // The Overview's own heading already reads "City of Elmina", so the chip only shows on the other pages.
+        location.pathname.replace(/\/$/, '') !== '/elmina' && (
         <span className="chip-btn" style={{ cursor: 'default' }}>
-          <Icon name="location_city" />
+          <img className="chip-logo" src="/elmina-emblem.png" alt="" />
           <span>
             {ELMINA.name}
             <span className="muted hide-sm" style={{ fontWeight: 500 }}>
@@ -234,6 +236,7 @@ function Topbar({ fac }: { fac: FacultyDef }) {
             </span>
           </span>
         </span>
+        )
       ) : account === 'home' ? (
         <span className="chip-btn" style={{ cursor: 'default' }}>
           <Icon name="home" />

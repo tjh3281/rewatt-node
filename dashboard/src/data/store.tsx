@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { facultyLive, type FacultyLive } from './metrics';
 import { episodeKey, type Overrides } from './sim';
 import type { Episode, FacultyDef, Settings } from './types';
+import { demoIncident, incidents, type Incident } from './elmina';
 
 export const DEFAULT_SETTINGS: Settings = {
   graceMin: 10,
@@ -14,27 +15,46 @@ export const DEFAULT_SETTINGS: Settings = {
 
 /** Thresholds that live in the ReWatt app itself (shown read-only). */
 export const APP_RULES = {
-  autoOffEmptySec: 10,
-  autoOffCountdownSec: 5,
+  autoOffEmptySec: 3,
+  autoOffCountdownSec: 3,
   lightsOnEv: 2,
   fireVoc: 130,
   fireNox: 5,
-  cautionVoc: 115,
+  cautionVoc: 120,
   cautionNox: 3,
   fireHits: 2,
 };
 
-/** Who is signed in: the campus facility admin (public space) or a home owner (private space). */
-export type AccountId = 'campus' | 'home';
+/**
+ * Who is signed in: the campus facility admin (public space), a home owner (private space), or the
+ * residence management of the City of Elmina (fire and security of every home, no camera media).
+ */
+export type AccountId = 'campus' | 'home' | 'elmina';
 
-export const ACCOUNTS: Record<AccountId, { name: string; place: string; initials: string; start: string }> = {
+export const ACCOUNTS: Record<AccountId, { name: string; place: string; initials: string; start: string; logo?: string }> = {
   campus: { name: 'Facility Admin', place: 'Universiti Malaya', initials: 'FA', start: '/' },
   home: { name: 'Home Owner', place: 'My Home', initials: 'HO', start: '/home' },
+  elmina: { name: 'Elmina Management', place: 'City of Elmina · Sime Darby Property', initials: 'EM', start: '/elmina', logo: '/sdp-logo.png' },
 };
+
+/** The account every visit opens as. */
+export const DEFAULT_ACCOUNT: AccountId = 'elmina';
 
 interface Store {
   account: AccountId;
   setAccount: (a: AccountId) => void;
+  /** Elmina: alerts management has acknowledged (id → when). */
+  acks: Record<string, number>;
+  acknowledge: (id: string) => void;
+  /** Elmina: owner calls and messages, newest first (per unit, tied to the alert when there is one). */
+  contacts: ContactLog[];
+  logContact: (c: Omit<ContactLog, 'at'>) => void;
+  /** Elmina: the Contact owner panel, open for this unit. */
+  contactFor: { unit: string; precinctId: string; incidentId?: string } | null;
+  openContact: (c: { unit: string; precinctId: string; incidentId?: string } | null) => void;
+  /** Elmina: alerts raised with the demo shortcut. */
+  injected: Incident[];
+  inject: (kind: 'fire' | 'intruder') => void;
   now: number;
   settings: Settings;
   setSettings: (s: Settings) => void;
@@ -42,6 +62,18 @@ interface Store {
   switchOff: (facId: string, ep: Episode) => void;
   alarm: AlarmState | null;
   setAlarm: (a: AlarmState | null) => void;
+}
+
+export interface ContactLog {
+  at: number;
+  unit: string;
+  incidentId?: string;
+  who: 'owner' | 'alternate';
+  how: 'call' | 'message';
+  /** Call answered / message delivered; false = no answer. */
+  reached: boolean;
+  /** Call length (ms). */
+  lengthMs?: number;
 }
 
 export interface AlarmState {
@@ -76,21 +108,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState<Settings>(() => load('rw.settings', DEFAULT_SETTINGS));
   const [overrides, setOverrides] = useState<Overrides>(() => load<Overrides>('rw.overrides', {}));
   const [alarm, setAlarm] = useState<AlarmState | null>(null);
-  const [account, setAccountState] = useState<AccountId>(() => {
+  // Every visit opens as Elmina Management; switching accounts lasts until the page is reloaded.
+  const [account, setAccount] = useState<AccountId>(DEFAULT_ACCOUNT);
+  const [acks, setAcks] = useState<Record<string, number>>(() => load<Record<string, number>>('rw.elmina.acks', {}));
+  const acknowledge = useCallback((id: string) => {
+    setAcks((prev) => {
+      const next = { ...prev, [id]: Date.now() };
+      save('rw.elmina.acks', next);
+      return next;
+    });
+  }, []);
+  const [contacts, setContacts] = useState<ContactLog[]>(() => {
     try {
-      return localStorage.getItem('rw.account') === 'home' ? 'home' : 'campus';
+      return JSON.parse(localStorage.getItem('rw.elmina.contacts') || '[]') as ContactLog[];
     } catch {
-      return 'campus';
+      return [];
     }
   });
-  const setAccount = useCallback((a: AccountId) => {
-    setAccountState(a);
-    try {
-      localStorage.setItem('rw.account', a);
-    } catch {
-      /* private window: the account just isn't remembered */
-    }
+  const logContact = useCallback((c: Omit<ContactLog, 'at'>) => {
+    setContacts((prev) => {
+      const next = [{ ...c, at: Date.now() }, ...prev].slice(0, 200);
+      save('rw.elmina.contacts', next);
+      return next;
+    });
   }, []);
+  const [contactFor, openContact] = useState<Store['contactFor']>(null);
+  // Demo alerts are kept for the session only (a reload starts clean).
+  const [injected, setInjected] = useState<Incident[]>([]);
+  const inject = useCallback((kind: 'fire' | 'intruder') => setInjected((prev) => [demoIncident(kind, Date.now()), ...prev]), []);
 
   // Ticks on each new wall-clock second.
   useEffect(() => {
@@ -117,8 +162,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ account, setAccount, now, settings, setSettings, overrides, switchOff, alarm, setAlarm }),
-    [account, setAccount, now, settings, setSettings, overrides, switchOff, alarm],
+    () => ({ account, setAccount, acks, acknowledge, contacts, logContact, contactFor, openContact, injected, inject, now, settings, setSettings, overrides, switchOff, alarm, setAlarm }),
+    [account, setAccount, acks, acknowledge, contacts, logContact, contactFor, injected, inject, now, settings, setSettings, overrides, switchOff, alarm],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -127,6 +172,22 @@ export function useStore(): Store {
   const s = useContext(Ctx);
   if (!s) throw new Error('useStore outside StoreProvider');
   return s;
+}
+
+/** Elmina alerts (demo ones first), with management's acknowledgements applied; newest first. */
+export function useElminaIncidents(): Incident[] {
+  const { now, acks, injected } = useStore();
+  const minute = Math.floor(now / 60_000);
+  // The seeded history only changes once a minute; demo alerts and acks apply straight away.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const base = useMemo(() => incidents(now), [minute]);
+  return useMemo(
+    () =>
+      [...injected.filter((i) => i.start <= now), ...base]
+        .map((i) => (acks[i.id] ? { ...i, ackAt: acks[i.id] } : i))
+        .sort((a, b) => b.start - a.start),
+    [base, injected, acks, now],
+  );
 }
 
 /** Live view of a faculty, recomputed every second. */

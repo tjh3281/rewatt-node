@@ -8,6 +8,7 @@ import { Baseline } from './pages/Baseline';
 import { Cameras } from './pages/Cameras';
 import { Campus } from './pages/Campus';
 import { Command } from './pages/Command';
+import { ElminaAlerts, ElminaFire, ElminaOverview, ElminaPrecincts, ElminaSecurity } from './pages/Elmina';
 import { Ghost } from './pages/Ghost';
 import { Nodes } from './pages/Nodes';
 import { Occupancy } from './pages/Occupancy';
@@ -32,6 +33,12 @@ export function App() {
           <Routes>
             <Route path="/" element={<Campus />} />
             <Route path="/settings" element={<Settings />} />
+            {/* Elmina Management: residence fire and security only (no energy, no camera media). */}
+            <Route path="/elmina" element={<ElminaOverview />} />
+            <Route path="/elmina/alerts" element={<ElminaAlerts />} />
+            <Route path="/elmina/fire" element={<ElminaFire />} />
+            <Route path="/elmina/security" element={<ElminaSecurity />} />
+            <Route path="/elmina/precincts" element={<ElminaPrecincts />} />
             <Route path="/:fac" element={<FacultyRoute page={(f) => <Command key={f.id} fac={f} />} />} />
             <Route path="/:fac/cameras" element={<FacultyRoute page={(f) => <Cameras key={f.id} fac={f} />} />} />
             <Route path="/:fac/ghost-rooms" element={<FacultyRoute page={(f) => <Ghost key={f.id} fac={f} />} />} />

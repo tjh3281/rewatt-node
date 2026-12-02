@@ -60,7 +60,20 @@ class AlarmOutputs(context: Context) {
 
     fun startSiren() {
         if (!ALARM_SOUND_ON) return // muted for now (see ALARM_SOUND_ON)
-        if (siren != null || active.isEmpty()) return
+        if (active.isEmpty()) return
+        startSirenTrack()
+    }
+
+    private fun stopSirenTrack() {
+        siren?.let { track ->
+            runCatching { track.stop() }
+            track.release()
+        }
+        siren = null
+    }
+
+    private fun startSirenTrack() {
+        if (siren != null) return
         runCatching {
             val samples = sirenSamples()
             AudioTrack.Builder()
@@ -99,26 +112,50 @@ class AlarmOutputs(context: Context) {
         }
         strobeJob?.cancel()
         strobeJob = null
-        siren?.let { track ->
-            runCatching { track.stop() }
-            track.release()
-        }
-        siren = null
+        previewJob?.cancel()
+        previewJob = null
+        stopSirenTrack()
         vibrator()?.cancel()
         restoreVolume()
     }
 
+    /** Sets the alarm stream to the Settings → Siren volume level (saving the user's own level first). */
     fun raiseVolume() {
         if (!ALARM_SOUND_ON) return // muted: leave the phone's alarm volume alone
         runCatching {
             if (savedAlarmVolume == null) savedAlarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, SirenVolume.streamIndex(max), 0)
         }.onFailure { Log.w(TAG, "Could not raise alarm volume", it) }
     }
 
     /** Restore the user's alarm volume unless an alarm is still running. */
     fun restoreVolumeIfIdle() {
-        if (active.isEmpty()) restoreVolume()
+        if (active.isEmpty() && previewJob == null) restoreVolume()
+    }
+
+    init {
+        // Moving the Siren volume slider while a siren is ringing changes it straight away.
+        scope.launch {
+            SirenVolume.percent.collect { if (siren != null) raiseVolume() }
+        }
+    }
+
+    private var previewJob: Job? = null
+
+    /** Settings → Siren volume "Test": the siren for [PREVIEW_MS] at the chosen level. Not during an alarm. */
+    fun previewSiren() {
+        if (!ALARM_SOUND_ON || active.isNotEmpty() || previewJob != null) return
+        raiseVolume()
+        startSirenTrack()
+        previewJob = scope.launch {
+            delay(PREVIEW_MS)
+            previewJob = null
+            if (active.isEmpty()) {
+                stopSirenTrack()
+                restoreVolume()
+            }
+        }
     }
 
     private fun restoreVolume() {
@@ -176,5 +213,6 @@ class AlarmOutputs(context: Context) {
         private const val SAMPLE_RATE = 22_050
         private const val SWEEP_SECONDS = 1.2
         private const val STROBE_INTERVAL_MS = 250L
+        private const val PREVIEW_MS = 2_000L
     }
 }

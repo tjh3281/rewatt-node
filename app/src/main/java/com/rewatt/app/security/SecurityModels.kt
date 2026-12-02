@@ -129,6 +129,8 @@ data class SecurityUiState(
     /** Live frame size (upright), so the overlay can map boxes onto the FILL_CENTER preview. */
     val liveFrameWidth: Int = 0,
     val liveFrameHeight: Int = 0,
+    /** When [liveFaces] were last refreshed by a live frame; the preview hides them once they go stale. */
+    val liveUpdatedAtMillis: Long = 0L,
     /** When the "You are being recorded" warning was last spoken (person, face not seen): shows the in-app alert. */
     val recordingNoticeAtMillis: Long? = null,
 )

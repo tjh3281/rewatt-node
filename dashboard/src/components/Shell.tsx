@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ACCOUNTS, useFacultyLive, useStore, type AccountId } from '../data/store';
+import { ACCOUNTS, useElminaIncidents, useFacultyLive, useStore, type AccountId } from '../data/store';
+import { ACK_WINDOW, ELMINA, PRECINCTS, TOTAL_HOMES, isActive } from '../data/elmina';
+import { ContactOwnerPanel } from './ContactOwner';
 import { CAMPUS, FACULTIES, HOME, facultyById } from '../data/um';
 import type { FacultyDef, Rollout } from '../data/types';
 import { clock, dateLong, duration } from '../lib/format';
@@ -60,21 +62,81 @@ function navItems(fac: FacultyDef, ghosts: number) {
   ];
 }
 
+/** Elmina Management: fire and security of the residences only. */
+function elminaNavItems(unacked: number, ringing: number) {
+  return [
+    { to: '/elmina', icon: 'dashboard', label: 'Overview', end: true, badge: ringing },
+    { to: '/elmina/alerts', icon: 'notifications_active', label: 'Live Alerts', badge: unacked },
+    { to: '/elmina/fire', icon: 'local_fire_department', label: 'Fire Safety' },
+    { to: '/elmina/security', icon: 'shield', label: 'Security' },
+    { to: '/elmina/precincts', icon: 'contact_phone', label: 'Homes & Contacts' },
+  ];
+}
+
+/** Alerts still waiting for management, and alarms ringing now (Elmina). */
+function useElminaBadges() {
+  const { now } = useStore();
+  const all = useElminaIncidents();
+  const unacked = all.filter((i) => !i.ackAt && i.start > now - ACK_WINDOW && i.kind !== 'offline').length;
+  const ringing = all.filter((i) => isActive(i, now) && (i.kind === 'fire' || i.kind === 'intruder')).length;
+  return { unacked, ringing };
+}
+
+/** Elmina demo shortcut: F raises a fire alarm, I an intruder alarm, in a home of Elmina Valley. */
+function useElminaDemoKeys(enabled: boolean) {
+  const { inject } = useStore();
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || /input|select|textarea/i.test(target.tagName)) return;
+      if (e.key === 'f' || e.key === 'F') inject('fire');
+      if (e.key === 'i' || e.key === 'I') inject('intruder');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [enabled, inject]);
+}
+
+/** Account picture: the logo when the account has one, else its initials. */
+export function AccountAvatar({ id, size }: { id: AccountId; size?: number }) {
+  const a = ACCOUNTS[id];
+  const style = size ? { width: size, height: size, fontSize: Math.round(size / 3) } : undefined;
+  return a.logo ? (
+    <span className="avatar logo" style={style}>
+      <img src={a.logo} alt="" />
+    </span>
+  ) : (
+    <span className={`avatar ${id}`} style={style}>
+      {a.initials}
+    </span>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { account } = useStore();
   const fac = useCurrentFaculty();
   const live = useFacultyLive(fac);
   const ghosts = live.ghosts.length;
-  const items = navItems(fac, ghosts);
   const home = account === 'home';
+  const elmina = account === 'elmina';
+  const badges = useElminaBadges();
+  const items = elmina ? elminaNavItems(badges.unacked, badges.ringing) : navItems(fac, ghosts);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  useElminaDemoKeys(elmina);
 
-  // Each account sees only its own space: the home is private, the campus pages are the admin's.
+  // Each account sees only its own space: the home is private, the campus pages are the admin's,
+  // and Elmina Management sees only its residences' safety pages.
   useEffect(() => {
-    if (home && !pathname.startsWith('/home') && pathname !== '/settings') navigate('/home', { replace: true });
-    if (!home && pathname.startsWith('/home')) navigate('/', { replace: true });
-  }, [home, pathname, navigate]);
+    if (elmina) {
+      if (!pathname.startsWith('/elmina')) navigate('/elmina', { replace: true });
+      return;
+    }
+    if (pathname.startsWith('/elmina')) navigate(ACCOUNTS[account].start, { replace: true });
+    else if (home && !pathname.startsWith('/home') && pathname !== '/settings') navigate('/home', { replace: true });
+    else if (!home && pathname.startsWith('/home')) navigate('/', { replace: true });
+  }, [account, home, elmina, pathname, navigate]);
 
   return (
     <div className="shell">
@@ -83,16 +145,16 @@ export function Shell({ children }: { children: ReactNode }) {
           <img src="/logo.png" alt="" />
           <span>
             <b>ReWatt</b>
-            <small>{home ? 'Smart home' : `Energy intelligence · ${CAMPUS.short}`}</small>
+            <small>{elmina ? 'Residence safety · Elmina' : home ? 'Smart home' : `Energy intelligence · ${CAMPUS.short}`}</small>
           </span>
         </Link>
-        {!home && (
+        {!home && !elmina && (
           <NavLink to="/" end className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
             <Icon name="school" />
             UM Campus
           </NavLink>
         )}
-        <div className="nav-label">{fac.short}</div>
+        <div className="nav-label">{elmina ? ELMINA.name : fac.short}</div>
         {items.map((it) => (
           <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
             <Icon name={it.icon} />
@@ -104,18 +166,31 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </NavLink>
         ))}
-        <div className="nav-label">General</div>
-        <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <Icon name="settings" />
-          Settings
-        </NavLink>
+        {elmina ? (
+          <div className="sidebar-partner">
+            <img src="/sdp-logo.png" alt="" />
+            <span>
+              Managed by
+              <b>{ELMINA.developer}</b>
+            </span>
+          </div>
+        ) : (
+          <>
+            <div className="nav-label">General</div>
+            <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+              <Icon name="settings" />
+              Settings
+            </NavLink>
+          </>
+        )}
       </aside>
 
       <div className="main">
         <Topbar fac={fac} />
         <main className="content">{children}</main>
       </div>
-      <BottomNav fac={fac} ghosts={ghosts} />
+      {elmina ? <ElminaBottomNav unacked={badges.unacked} /> : <BottomNav fac={fac} ghosts={ghosts} />}
+      {elmina && <ContactOwnerPanel />}
       <AlarmOverlay />
     </div>
   );
@@ -149,7 +224,17 @@ function Topbar({ fac }: { fac: FacultyDef }) {
       <Link to={ACCOUNTS[account].start} className="mobile-brand" aria-label="ReWatt home">
         <img src="/logo.png" alt="" />
       </Link>
-      {account === 'home' ? (
+      {account === 'elmina' ? (
+        <span className="chip-btn" style={{ cursor: 'default' }}>
+          <Icon name="location_city" />
+          <span>
+            {ELMINA.name}
+            <span className="muted hide-sm" style={{ fontWeight: 500 }}>
+              {` · ${PRECINCTS.length} precincts · ${TOTAL_HOMES} homes`}
+            </span>
+          </span>
+        </span>
+      ) : account === 'home' ? (
         <span className="chip-btn" style={{ cursor: 'default' }}>
           <Icon name="home" />
           <span>
@@ -235,16 +320,14 @@ function AccountMenu() {
   return (
     <div className="menu-wrap" ref={ref}>
       <button className="account-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={`${me.name} account`}>
-        <span className={`avatar ${account}`}>{me.initials}</span>
+        <AccountAvatar id={account} />
         <span className="hide-sm">{me.name}</span>
         <Icon name="expand_more" />
       </button>
       {open && (
         <div className="menu account-menu" role="menu">
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 10px' }}>
-            <span className={`avatar ${account}`} style={{ width: 36, height: 36, fontSize: 12 }}>
-              {me.initials}
-            </span>
+            <AccountAvatar id={account} size={36} />
             <span>
               <b>{me.name}</b>
               <div className="muted" style={{ fontSize: 12 }}>
@@ -265,7 +348,7 @@ function AccountMenu() {
               </div>
               {(Object.keys(ACCOUNTS) as AccountId[]).map((id) => (
                 <button key={id} role="menuitem" onClick={() => choose(id)}>
-                  <span className={`avatar ${id}`}>{ACCOUNTS[id].initials}</span>
+                  <AccountAvatar id={id} />
                   <span style={{ flex: 1 }}>
                     <b>{ACCOUNTS[id].name}</b>
                     <div className="muted" style={{ fontSize: 12 }}>
@@ -332,6 +415,25 @@ function BottomNav({ fac, ghosts }: { fac: FacultyDef; ghosts: number }) {
         </button>
       </nav>
     </>
+  );
+}
+
+/** Phone width, Elmina Management: the same floating pill menu with its five pages. */
+function ElminaBottomNav({ unacked }: { unacked: number }) {
+  const link = (to: string, icon: string, label: string, end = false) => (
+    <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
+      <Icon name={icon} />
+      {label}
+    </NavLink>
+  );
+  return (
+    <nav className="bottom-nav" aria-label="Main">
+      {link('/elmina', 'dashboard', 'Home', true)}
+      {link('/elmina/alerts', 'notifications_active', unacked ? `Alerts · ${unacked}` : 'Alerts')}
+      {link('/elmina/fire', 'local_fire_department', 'Fire')}
+      {link('/elmina/security', 'shield', 'Security')}
+      {link('/elmina/precincts', 'contact_phone', 'Contacts')}
+    </nav>
   );
 }
 

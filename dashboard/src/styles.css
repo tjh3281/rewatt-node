@@ -243,6 +243,22 @@ p {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
+/* Place logo beside the page title (e.g. the City of Elmina emblem). */
+.page-head .page-logo {
+  height: 56px;
+  width: auto;
+  align-self: center;
+  flex: none;
+}
+.page-head .page-logo + div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .page-head .page-logo {
+    height: 46px;
+  }
+}
 .page-head p {
   color: var(--muted);
   margin-top: 2px;
@@ -1861,4 +1877,381 @@ th.right {
     grid-template-columns: 30px repeat(20, minmax(0, 1fr));
     gap: 1px;
   }
+}
+
+/* ── Elmina Management (residence safety) ───────────────────────────────── */
+.avatar.logo {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.avatar.logo img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+.sidebar-partner {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--muted);
+}
+.sidebar-partner img {
+  height: 30px;
+  width: auto;
+}
+.sidebar-partner b {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+.elmina-name {
+  color: #b91c1c;
+}
+/* Precinct pins: green all clear, amber caution, red (pulsing) alarm. */
+.epin .pin-dot,
+.pin-dot.epin-dot-clear {
+  border-color: #16a34a;
+  background: #dcfce7;
+}
+.epin-caution .pin-dot,
+.pin-dot.epin-dot-caution {
+  border-color: #d97706;
+  background: #fef3c7;
+}
+.epin-alarm .pin-dot,
+.pin-dot.epin-dot-alarm {
+  border-color: #dc2626;
+  background: #fee2e2;
+}
+.epin .pin-label {
+  font-size: 11.5px;
+  padding: 4px 9px;
+}
+.epin-alarm .pin-label {
+  box-shadow: 0 0 0 2px #dc2626, 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.epin-caution .pin-label {
+  box-shadow: 0 0 0 1.5px #d97706, 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.epin-alarm .pin-dot {
+  animation: epin-pulse 1.2s ease-out infinite;
+}
+@keyframes epin-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(220, 38, 38, 0);
+  }
+}
+.epin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.epin-badge .ms {
+  font-size: 12px;
+}
+.epin-badge.fire,
+.epin-badge.intruder {
+  background: #b91c1c;
+}
+.epin-badge.caution {
+  background: #d97706;
+}
+/* A fire or intruder alarm ringing in any home: a red bar over the page. */
+.elmina-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, #991b1b, #dc2626);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.35);
+  animation: elmina-flash 1.6s ease-in-out infinite;
+}
+.elmina-banner-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.elmina-banner-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+.elmina-banner-row .sub {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.elmina-banner .btn {
+  background: #fff;
+  color: #b91c1c;
+  border-color: #fff;
+  font-weight: 800;
+}
+.elmina-acked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+@keyframes elmina-flash {
+  50% {
+    box-shadow: 0 6px 26px rgba(220, 38, 38, 0.7);
+  }
+}
+.elmina-row-live {
+  background: color-mix(in srgb, var(--danger-bg) 70%, transparent);
+  border-radius: 12px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.elmina-tr-live td {
+  background: color-mix(in srgb, var(--danger-bg) 70%, transparent);
+}
+.clickable-row {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+}
+.clickable-row:hover {
+  background: var(--surface);
+}
+.private-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.privacy-list {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.select-wrap select {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+/* Precinct homes: one small tile per unit. */
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+.phase-block + .phase-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.phase-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.phase-head b {
+  font-size: 14px;
+}
+.home-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+}
+.home-tile .unit {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hs-armed {
+  background: #e5e7eb;
+  color: var(--ink);
+}
+.hs-home {
+  background: var(--surface);
+  color: var(--muted);
+}
+.hs-caution {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+}
+.hs-alarm {
+  background: #dc2626;
+  color: #fff;
+  border-color: #dc2626;
+  animation: elmina-flash 1.2s ease-in-out infinite;
+}
+.hs-offline {
+  background: repeating-linear-gradient(45deg, var(--surface), var(--surface) 4px, var(--surface-2) 4px, var(--surface-2) 8px);
+  color: var(--muted);
+}
+.legend i.hs-armed,
+.legend i.hs-home,
+.legend i.hs-caution,
+.legend i.hs-alarm,
+.legend i.hs-offline {
+  border: 1px solid var(--line);
+  animation: none;
+}
+@media (max-width: 900px) {
+  .elmina-banner-row {
+    flex-wrap: wrap;
+  }
+  .sidebar-partner {
+    display: none;
+  }
+}
+/* ── Contact owner (Elmina) ─────────────────────────────────────────────── */
+.contact-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.contact-card.column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.call-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.call-avatar.big {
+  width: 48px;
+  height: 48px;
+  font-size: 15px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.contact-text {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.contact-text:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+/* The call in progress: dark card, pulsing while it rings. */
+.call-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: #0f172a;
+  color: #fff;
+}
+.call-card .call-avatar {
+  background: #1e293b;
+  color: #fff;
+}
+.call-card.ringing .call-avatar {
+  animation: call-ring 1.1s ease-out infinite;
+}
+.call-card.connected .call-avatar {
+  background: #16a34a;
+}
+@keyframes call-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(255, 255, 255, 0);
+  }
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.contact-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.contact-icon .ms {
+  font-size: 19px;
+}
+.contact-icon.done {
+  color: var(--good);
+}
+.elmina-banner .btn.contact-banner-btn {
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.75);
+}
+.elmina-banner .btn.contact-banner-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+button.home-tile {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+button.home-tile:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }

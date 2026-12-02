@@ -273,6 +273,7 @@
     <string name="alarm_ringing_label">BERBUNYI</string>
     <string name="alarm_captured">DIRAKAM</string>
     <string name="alarm_embedding_stored">Embedding wajah disimpan untuk laporan polis</string>
+    <string name="alarm_management_alerted">Pihak pengurusan hartanah telah dimaklumkan</string>
     <string name="recording_notice_title">Anda sedang dirakam</string>    <string name="recording_notice_text">Orang dikesan di %1$s · merakam untuk keselamatan</string>
     <string name="alarm_started">Bermula %1$s · berbunyi %2$s</string>
     <string name="cctv_resume_title">CCTV dijeda</string>
@@ -314,6 +315,29 @@
     <string name="sec_close">Tutup</string>
     <string name="sec_clip_part">Klip %1$d</string>
     <string name="sec_photos">Foto</string>
+    <string name="sec_report_title">LAPORAN INSIDEN</string>
+    <string name="sec_report_id">Laporan #%1$s</string>
+    <string name="sec_report_summary">Ringkasan</string>
+    <string name="sec_report_started">Bermula</string>
+    <string name="sec_report_duration">Tempoh</string>
+    <string name="sec_report_result">Keputusan</string>
+    <string name="sec_report_match">Padanan FAMILY terdekat</string>
+    <string name="sec_report_torch">Lampu suluh</string>
+    <string name="sec_report_alarm">Penggera dimatikan</string>
+    <string name="sec_report_sent">Dihantar ke pemantauan</string>
+    <string name="sec_report_evidence">Bukti</string>
+    <string name="sec_report_evidence_value">%1$d klip · %2$d foto · %3$s</string>
+    <string name="sec_report_yes">Ya</string>
+    <string name="sec_report_no">Tidak</string>
+    <string name="sec_report_used">Digunakan</string>
+    <string name="sec_report_not_used">Tidak digunakan</string>
+    <string name="sec_report_not_dismissed">Belum dimatikan</string>
+    <string name="sec_report_in_progress">Sedang berlaku</string>
+    <string name="sec_report_no_evidence">Tiada klip atau foto disimpan untuk peristiwa ini.</string>
+    <string name="sec_report_photo">Foto %1$d</string>
+    <string name="sec_report_delete_title">Padam laporan ini?</string>
+    <string name="sec_report_delete_body">Klip dan fotonya akan dipadam daripada telefon ini.</string>
+    <string name="sec_report_cancel">Batal</string>
     <string name="sec_perm_fullscreen">Benarkan amaran skrin penuh supaya amaran merah boleh menghidupkan skrin.</string>
     <string name="sec_perm_camera">Kebenaran kamera diperlukan untuk kamera keselamatan.</string>
     <string name="sec_perm_mic">Mikrofon tidak dibenarkan — klip tidak akan berbunyi.</string>

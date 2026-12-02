@@ -49,7 +49,7 @@ const REACH = [0, 18, 36, 56, 80, 110];
  * If nothing is completely free it takes the spot with the least overlap — it is never hidden.
  * Runs after each redraw, zoom and resize.
  */
-function layoutLabels(entries: { pin: MapPin; el: HTMLElement }[], container: HTMLElement | null, obstacles: (HTMLElement | null)[] = []) {
+export function layoutLabels(entries: { pin: MapPin; el: HTMLElement }[], container: HTMLElement | null, obstacles: (HTMLElement | null)[] = []) {
   if (!container) return;
   const bounds = container.getBoundingClientRect();
   const order = [...entries].sort((a, b) => Number(b.pin.rollout === 'live') - Number(a.pin.rollout === 'live') || b.pin.nodes - a.pin.nodes);

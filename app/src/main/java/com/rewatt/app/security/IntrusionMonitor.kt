@@ -586,7 +586,18 @@ class IntrusionMonitor(
         val faces = step.faces.map {
             LiveFaceUi(it.trackId, it.box.left / w, it.box.top / h, it.box.right / w, it.box.bottom / h, it.status, it.name, it.confidence)
         }
-        stateHolder.update { it.copy(liveActive = true, liveFaces = faces, liveFps = session.fps, liveFrameWidth = width, liveFrameHeight = height) }
+        val at = System.currentTimeMillis()
+        // A frame still being checked when the event ended (or CCTV was disarmed) must not write its
+        // faces back: the stream is already stopped, so nothing would ever clear them and the last box
+        // (e.g. a family member's name) would stay frozen on the preview. [endEvent] clears `live` before
+        // it clears the state, so checking it inside the update is enough.
+        stateHolder.update {
+            if (live !== session) {
+                it
+            } else {
+                it.copy(liveActive = true, liveFaces = faces, liveFps = session.fps, liveFrameWidth = width, liveFrameHeight = height, liveUpdatedAtMillis = at)
+            }
+        }
     }
 
     private fun recordStats(session: LiveSession, started: Long, detected: Long, done: Long, recognitions: Int) {

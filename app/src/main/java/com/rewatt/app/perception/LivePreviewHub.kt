@@ -39,11 +39,31 @@ class LivePreviewHub {
     }
 
     // TEMP (testing): tap the LIVE chip to use the front camera instead of the back one.
+    @Volatile
+    private var userFront = false
+
+    /** An alarm strobe needs the back camera's torch (the front camera has none). */
+    @Volatile
+    private var alarmNeedsBack = false
+
+    /** The camera actually in use: the user's choice, except the back one while an alarm strobes. */
     private val mutableFrontCamera = MutableStateFlow(false)
     val frontCamera: StateFlow<Boolean> = mutableFrontCamera.asStateFlow()
 
     fun toggleCamera() {
-        mutableFrontCamera.value = !mutableFrontCamera.value
+        userFront = !userFront
+        applyLens()
+    }
+
+    /** While true, the live view uses the back camera so an alarm can flash its torch; false restores. */
+    fun holdBackCameraForAlarm(hold: Boolean) {
+        if (alarmNeedsBack == hold) return
+        alarmNeedsBack = hold
+        applyLens()
+    }
+
+    private fun applyLens() {
+        mutableFrontCamera.value = userFront && !alarmNeedsBack
     }
 
     fun setZoomRange(min: Float, max: Float) {

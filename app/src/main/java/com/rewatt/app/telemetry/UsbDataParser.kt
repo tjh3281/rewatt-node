@@ -29,8 +29,9 @@ object UsbDataParser {
             val rawTemp = root.optDouble("temp", Double.NaN).takeIf { !it.isNaN() }
             val rawHum  = root.optDouble("hum",  Double.NaN).takeIf { !it.isNaN() }
             val climateMissing = rawTemp == 0.0 && rawHum == 0.0
-            val temp = rawTemp?.takeUnless { climateMissing }?.toFloat()
-            val hum  = rawHum?.takeUnless { climateMissing }?.toFloat()
+            // Outside the SHT3x's range = a line damaged on the USB link (digits glued together): no value.
+            val temp = rawTemp?.takeUnless { climateMissing }?.takeIf { it in TEMP_RANGE_C }?.toFloat()
+            val hum  = rawHum?.takeUnless { climateMissing }?.takeIf { it in HUMIDITY_RANGE }?.toFloat()
 
             RadarTelemetry(
                 presence              = state > 0,
@@ -55,30 +56,43 @@ object UsbDataParser {
     /**
      * Optional SGP41 gas reading. Primary format: `"voc"` / `"nox"` fields in the module's JSON line;
      * fallback: plain-text `VOC:102,NOX:1` lines (last match wins, so glued chunks still parse).
-     * Returns null when the line carries no gas data — i.e. modules without an SGP41 are unaffected.
+     * Returns null when the line carries no gas data — i.e. modules without an SGP41 are unaffected —
+     * and when a value is above 500, which the sensor can't produce: the line was damaged on the USB
+     * link (characters dropped, e.g. `"nox":1,"sraw_voc":30671` arriving as `"nox":130671`). Such a line
+     * is ignored as a whole, so it can never count towards the fire alarm.
      */
     fun parseGas(
         line: String,
         capturedAtMillis: Long = System.currentTimeMillis(),
     ): GasReading? {
         val trimmed = line.trim()
+        val voc: Int
+        val nox: Int
         if (trimmed.startsWith("{")) {
             val root = runCatching { JSONObject(trimmed) }.getOrNull() ?: return null
             if (!root.has("voc") && !root.has("nox")) return null
-            return GasReading(
-                vocIndex = root.optInt("voc", -1).toValidIndex(),
-                noxIndex = root.optInt("nox", -1).toValidIndex(),
-                capturedAtMillis = capturedAtMillis,
-            )
+            voc = root.optInt("voc", -1)
+            nox = root.optInt("nox", -1)
+        } else {
+            val match = plainGasPattern.findAll(trimmed).lastOrNull() ?: return null
+            voc = match.groupValues[1].toIntOrNull() ?: -1
+            nox = match.groupValues[2].toIntOrNull() ?: -1
         }
-        val match = plainGasPattern.findAll(trimmed).lastOrNull() ?: return null
+        if (voc > MAX_GAS_INDEX || nox > MAX_GAS_INDEX) return null
         return GasReading(
-            vocIndex = match.groupValues[1].toIntOrNull()?.toValidIndex(),
-            noxIndex = match.groupValues[2].toIntOrNull()?.toValidIndex(),
+            vocIndex = voc.toValidIndex(),
+            noxIndex = nox.toValidIndex(),
             capturedAtMillis = capturedAtMillis,
         )
     }
 
-    /** Gas indices are 0..500; anything negative (firmware sends -1 on a failed read) means "no value". */
+    /** Negative (the firmware sends -1 on a failed read) means "no value". */
     private fun Int.toValidIndex(): Int? = takeIf { it >= 0 }
+
+    /** The SGP41 Gas Index Algorithm outputs 0..500 for both VOC and NOx. */
+    private const val MAX_GAS_INDEX = 500
+
+    /** SHT3x measuring range. */
+    private val TEMP_RANGE_C = -40.0..125.0
+    private val HUMIDITY_RANGE = 0.0..100.0
 }

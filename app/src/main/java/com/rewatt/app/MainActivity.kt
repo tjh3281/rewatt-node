@@ -30,7 +30,12 @@ import com.rewatt.app.ui.sensor.SecurityTabParts
 import com.rewatt.app.ui.sensor.SensorScreen
 import com.rewatt.app.ui.sensor.SensorViewModel
 import com.rewatt.app.ui.sensor.SensorViewModelFactory
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.rewatt.app.ui.sensor.SirenVolumeSection
 import com.rewatt.app.ui.sensor.SmartPlugSettingsSection
+import androidx.compose.runtime.Composable
 import com.rewatt.app.ui.sensor.TemperatureAdjustSection
 import com.rewatt.app.usb.UsbConnectionStatus
 import com.rewatt.app.ui.theme.ReWattTheme
@@ -87,6 +92,27 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /**
+     * Debug builds only, for testing from a laptop without touching the phone:
+     * `--ez front_camera true` puts the live view on the front camera;
+     * `--es test_alarm fire` sounds a TEST fire alarm after 4 s (once the camera is up).
+     */
+    private fun debugTestHooks() {
+        if (!BuildConfig.DEBUG) return
+        val graph = (application as ReWattApplication).appGraph
+        if (intent.getBooleanExtra("front_camera", false) && !graph.livePreviewHub.frontCamera.value) {
+            graph.livePreviewHub.toggleCamera()
+        }
+        if (intent.getStringExtra("test_alarm") == "fire") {
+            lifecycleScope.launch {
+                delay(4_000)
+                graph.fireMonitor.alarm.trigger(vocIndex = null, noxIndex = null, test = true)
+            }
+        }
+        // Opens the newest event's report (use with open_tab security).
+        if (intent.getBooleanExtra("open_report", false)) com.rewatt.app.ui.security.DebugOpenReport.pending = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -108,6 +134,7 @@ class MainActivity : AppCompatActivity() {
         if (hasPermission(Manifest.permission.CAMERA)) {
             perceptionViewModel.startPerception(CaptureStartSource.Auto)
         }
+        if (savedInstanceState == null) debugTestHooks()
 
         setContent {
             ReWattTheme {
@@ -124,6 +151,15 @@ class MainActivity : AppCompatActivity() {
                 // The Quick Setup Guide opens by itself the first time the app is launched.
                 val appPrefs = remember { getSharedPreferences(APP_PREFS, MODE_PRIVATE) }
                 var showSetupGuide by remember { mutableStateOf(!appPrefs.getBoolean(KEY_SETUP_GUIDE_SEEN, false)) }
+                val temperatureSection: @Composable () -> Unit = {
+                    // Previews against the module's own reading (none when it isn't attached).
+                    val moduleTemp = uiState.sensorState.latestTelemetry?.temperatureC
+                        ?.takeIf { uiState.sensorState.connectionStatus == UsbConnectionStatus.Connected }
+                    TemperatureAdjustSection(moduleTemp)
+                }
+                val sirenVolumeSection: @Composable () -> Unit = {
+                    SirenVolumeSection(onTest = appGraph.alarmOutputs::previewSiren)
+                }
 
                 SensorScreen(
                     uiState = uiState,
@@ -155,21 +191,33 @@ class MainActivity : AppCompatActivity() {
                         },
                         below = { compact -> SecurityHistorySection(securityViewModel, compact) },
                     ),
-                    settingsSecurityContent = {
+                    settingsSecurityContent = { extrasAtBottom ->
                         SecuritySettingsSection(
                             viewModel = securityViewModel,
                             onRequestMicrophone = { securityCameraPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                             onRequestCamera = { securityCameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
                             onTestFireAlarm = { appGraph.fireMonitor.alarm.trigger(vocIndex = null, noxIndex = null, test = true) },
                             aboveStrictness = {
-                                // Previews against the module's own reading (none when it isn't attached).
-                                val moduleTemp = uiState.sensorState.latestTelemetry?.temperatureC
-                                    ?.takeIf { uiState.sensorState.connectionStatus == UsbConnectionStatus.Connected }
-                                TemperatureAdjustSection(moduleTemp)
+                                // Portrait: here, above Match strictness. Landscape: at the page bottom instead.
+                                if (!extrasAtBottom) {
+                                    temperatureSection()
+                                    sirenVolumeSection()
+                                }
                             },
                         )
                     },
                     settingsSmartPlugContent = { SmartPlugSettingsSection(appGraph.tapoLink) },
+                    settingsTemperatureContent = temperatureSection,
+                    settingsSirenVolumeContent = sirenVolumeSection,
+                    onAlarmLongPress = { fire ->
+                        if (fire) {
+                            // The module's current gas reading on the alert ("--" without the module).
+                            val gas = uiState.sensorState.latestGas
+                            appGraph.fireMonitor.alarm.trigger(gas?.vocIndex, gas?.noxIndex, test = false, publish = false)
+                        } else {
+                            securityViewModel.soundIntruderAlarm()
+                        }
+                    },
                 )
 
                 // Fire / intruder alarm: in-app full-screen page on top of everything (no extra

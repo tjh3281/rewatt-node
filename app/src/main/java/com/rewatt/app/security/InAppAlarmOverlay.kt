@@ -26,12 +26,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -450,8 +453,14 @@ internal fun AlarmFullScreen(
     val evidence: @Composable (Modifier) -> Unit = { modifier ->
         EvidenceStoredBar(stringResource(R.string.alarm_embedding_stored), theme.accent, pulse, modifier)
     }
+    // Just above DISMISS: the property management has been told (small logo on the left).
+    val management: @Composable (Modifier) -> Unit = { modifier ->
+        // Fire alert: bigger (it has no photo, so there is room).
+        ManagementAlertedLine(stringResource(R.string.alarm_management_alerted), modifier, large = kind == AlarmKind.FIRE)
+    }
     val dismiss: @Composable (Modifier) -> Unit = { modifier ->
-        DismissButton(stringResource(R.string.cctv_dismiss).uppercase(), theme.accentDeep, sheen, onDismiss, modifier, if (shortScreen) 60.dp else 70.dp)
+        // Slimmer than before, so the captured photo gets more room.
+        DismissButton(stringResource(R.string.cctv_dismiss).uppercase(), theme.accentDeep, sheen, onDismiss, modifier, if (shortScreen) 48.dp else 56.dp)
     }
 
     BoxWithConstraints(
@@ -505,7 +514,8 @@ internal fun AlarmFullScreen(
                             AlarmEmblem(theme, pulse, rings, minOf(96.dp, maxHeight / 2.4f))
                         }
                     }
-                    reason(Modifier.fillMaxWidth().enter(4))
+                    management(Modifier.fillMaxWidth().enter(4))
+                    reason(Modifier.fillMaxWidth().enter(5))
                     dismiss(Modifier.fillMaxWidth().enter(5))
                 }
             }
@@ -527,13 +537,14 @@ internal fun AlarmFullScreen(
                 title(Modifier.enter(2), true)
                 clock(Modifier.enter(3), true, 50.dp)
                 stats(Modifier.fillMaxWidth().enter(4))
-                reason(Modifier.enter(5))
+                management(Modifier.fillMaxWidth().enter(5))
                 if (current != null) {
                     CapturedPhoto(current, theme.accent, scan, Modifier.fillMaxWidth().weight(1f).enter(5))
                     evidence(Modifier.fillMaxWidth().enter(5))
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
+                reason(Modifier.fillMaxWidth().enter(6))
                 dismiss(Modifier.fillMaxWidth().enter(6))
             }
         }
@@ -642,6 +653,14 @@ private fun StatTile(label: String, value: String, modifier: Modifier = Modifier
 /** The stranger photo in a camera-viewfinder frame, with a scan line moving over it. */
 @Composable
 private fun CapturedPhoto(photo: ImageBitmap, accent: Color, scan: Float, modifier: Modifier) {
+    // The frame takes the photo's own shape (as large as the space allows), so the whole photo
+    // fills it edge to edge: no black bars and nothing cut off.
+    val ratio = if (photo.height > 0) photo.width.toFloat() / photo.height else 4f / 3f
+    Box(modifier, contentAlignment = Alignment.Center) { PhotoFrame(photo, accent, scan, Modifier.aspectRatio(ratio)) }
+}
+
+@Composable
+private fun PhotoFrame(photo: ImageBitmap, accent: Color, scan: Float, modifier: Modifier) {
     Box(
         modifier
             .clip(RoundedCornerShape(18.dp))
@@ -700,30 +719,66 @@ private fun EvidenceStoredBar(text: String, accent: Color, pulse: Float, modifie
             .clip(RoundedCornerShape(14.dp))
             .background(Color.White.copy(alpha = 0.14f))
             .border(2.dp, Color.White.copy(alpha = 0.45f + 0.45f * pulse), RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
-                .size(30.dp)
+                .size(26.dp)
                 .clip(CircleShape)
                 .background(Color.White),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = accent, modifier = Modifier.size(17.dp))
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
+        // One line: the font shrinks (13 sp down to 9 sp) until the whole sentence fits.
         Text(
             text,
             color = Color.White,
-            fontSize = 15.sp,
             fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(18.dp))
+    }
+}
+
+/** "Property management has been alerted", with the small Sime Darby Property logo on its left. */
+@Composable
+private fun ManagementAlertedLine(text: String, modifier: Modifier, large: Boolean = false) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(if (large) 18.dp else 14.dp))
+            .background(Color.White.copy(alpha = if (large) 0.10f else 0.06f))
+            .padding(horizontal = if (large) 16.dp else 12.dp, vertical = if (large) 12.dp else 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.sime_darby_property_logo),
+            contentDescription = "Sime Darby Property",
+            modifier = Modifier.height(if (large) 44.dp else 26.dp),
+        )
+        Spacer(Modifier.width(if (large) 14.dp else 10.dp))
+        Text(
+            text,
+            color = Color.White.copy(alpha = if (large) 1f else 0.9f),
+            fontSize = if (large) 18.sp else 13.sp,
+            fontWeight = if (large) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
-        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(22.dp))
+        Icon(
+            Icons.Rounded.CheckCircle,
+            contentDescription = null,
+            tint = Color(0xFF4ADE80),
+            modifier = Modifier.size(if (large) 26.dp else 18.dp),
+        )
     }
 }
 
@@ -761,9 +816,9 @@ private fun DismissButton(text: String, color: Color, sheen: Float, onClick: () 
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Close, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(text, color = color, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+            Icon(Icons.Rounded.Close, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(text, color = color, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
         }
     }
 }

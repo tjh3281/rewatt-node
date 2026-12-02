@@ -496,6 +496,9 @@ class CameraCaptureController(
 
     val isCameraBound: Boolean get() = camera != null
 
+    /** The bound camera has a torch (the front camera usually doesn't). */
+    val hasTorchUnit: Boolean get() = runCatching { camera?.cameraInfo?.hasFlashUnit() == true }.getOrDefault(false)
+
     /**
      * End the CCTV session: stop the clip, torch off, unbind video. The ImageCapture stays bound
      * only when [keepImageBound] (the occupancy capture is running and expects it warm).

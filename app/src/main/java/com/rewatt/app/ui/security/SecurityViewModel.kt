@@ -111,6 +111,19 @@ class SecurityViewModel(
         )
     }
 
+    /** Hidden long press on the SECURITY tab: the full intruder alert (siren, alert page, torch strobe). */
+    fun soundIntruderAlarm() {
+        graph.deterrentVoice.prepare()
+        graph.intrusionAlarm.trigger(
+            eventId = TEST_EVENT_ID,
+            roomId = roomId,
+            photoName = null,
+            score = null,
+            torch = { on -> graph.torchRouter.set(on) },
+            torchRestore = { graph.torchRouter.release() },
+        )
+    }
+
     /** 5 s countdown (time to step in front of the back camera), then one full CCTV check. */
     fun runTestCheck() {
         val current = graph.securityStateHolder.state.value.testCheck

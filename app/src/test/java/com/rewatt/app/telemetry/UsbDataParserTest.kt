@@ -122,4 +122,58 @@ class UsbDataParserTest {
     fun parseTelemetry_truncatedJson_returnsNull() {
         assertNull(UsbDataParser.parseTelemetry("""{"temp":29.06,"hum":60"""))
     }
+
+    // --- Lines damaged on the USB link (characters dropped, numbers glued together) ---
+
+    @Test
+    fun parseGas_normalLine() {
+        val gas = UsbDataParser.parseGas(
+            """{"temp":41.69,"hum":58.83,"voc":100,"nox":1,"sraw_voc":30671,"sraw_nox":17016,"radar":{"state":2}}""",
+        )
+        requireNotNull(gas)
+        assertEquals(100, gas.vocIndex)
+        assertEquals(1, gas.noxIndex)
+        assertFalse(gas.isFireHit)
+    }
+
+    @Test
+    fun parseGas_noxGluedToTheNextNumber_isDropped() {
+        // Real line from 27 Nov 01:30:49: `,"sraw_voc":` was lost, so "nox":1 + 30671 read as 130671
+        // and sounded the fire alarm with clean air.
+        val gas = UsbDataParser.parseGas(
+            """{"temp":41.69,"hum":58.83,"voc":100,"nox":130671,"sraw_nox":17016,"radar":{"state":2,"mov_d":0,"mov_e":0,"stat_d":150,"stat_e":23}}""",
+        )
+        assertNull(gas)
+    }
+
+    @Test
+    fun parseGas_vocGluedToTheNextNumber_isDropped() {
+        // Real line from 2 Nov: `,"nox":` was lost, so "voc":100 + 1 read as 1001.
+        val gas = UsbDataParser.parseGas(
+            """{"temp":37.84,"hum":53.30,"voc":1001,"sraw_voc":29453,"sraw_nox":16764,"radar":{"state":0}}""",
+        )
+        assertNull(gas)
+    }
+
+    @Test
+    fun parseGas_plainTextOutOfRange_isDropped() {
+        assertNull(UsbDataParser.parseGas("VOC:100,NOX:130671"))
+    }
+
+    @Test
+    fun parseGas_topOfTheRangeIsStillValid() {
+        val gas = requireNotNull(UsbDataParser.parseGas("""{"voc":500,"nox":500}"""))
+        assertEquals(500, gas.vocIndex)
+        assertTrue(gas.isFireHit)
+    }
+
+    @Test
+    fun parseTelemetry_impossibleClimateValues_areDropped() {
+        val telemetry = UsbDataParser.parseTelemetry(
+            """{"temp":4169.0,"hum":158.83,"radar":{"state":2,"mov_d":0,"mov_e":0,"stat_d":150,"stat_e":23}}""",
+        )
+        requireNotNull(telemetry)
+        assertNull(telemetry.temperatureC)
+        assertNull(telemetry.humidityPercent)
+    }
 }

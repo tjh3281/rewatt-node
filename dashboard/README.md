@@ -26,6 +26,43 @@ npm run build    # static site in dist/
 
 Faculties that are "Baseline only" show their audit estimate and what ReWatt would save there.
 
+## Accounts
+
+The dashboard always opens as Elmina Management. Switch accounts from the menu at the top right; a reload goes back to Elmina Management.
+
+| Account | Sees |
+|---|---|
+| Facility Admin | Universiti Malaya: every faculty, energy and safety |
+| Home Owner | Their own home (`/home`), with its cameras |
+| Elmina Management | City of Elmina residences (`/elmina`): fire and security only |
+
+### Elmina Management
+
+This account is for the residence management of the City of Elmina (Sime Darby Property). It gives them the latest safety information about their homes. It has no energy figures.
+
+| Path | Page |
+|---|---|
+| `/elmina` | Map of Elmina with a pin per precinct (all clear, caution, alarm now), the latest alerts and the precincts |
+| `/elmina/alerts` | Every fire and security alert from the last 7 days, with Acknowledge; `?p=<precinct>` filters it |
+| `/elmina/fire` | Smoke and gas readings by precinct, and the fire alerts |
+| `/elmina/security` | Armed homes, intruder and face-hidden alerts |
+| `/elmina/precincts` | Homes & Contacts: every home in a precinct, grouped by phase, and its status right now; tap a home to call or message its owner; `?p=<precinct>` picks the precinct |
+
+**Precincts:** the completed precincts (CCC issued and lived in). Unit numbers start with the phase code, for example V3-006.
+
+| Precinct | Homes | Phases (code) |
+|---|---|---|
+| Elmina Valley | Double-storey link homes | Phases 1–5 (V1–V5) |
+| Elmina Green | Double-storey link and superlink homes | Elmina Green One to Seven (G1–G7); Seven handed over in 2025 |
+| Ilham Residence | Gated and guarded freehold strata terrace and twin homes, Elmina Grove / Elmina East | Phases 1–3 (IR1–IR3) |
+| Elmina Gardens | Established landed homes, Elmina East | Reesia (RS), Tiana (TN), Keana (KN), Regalia (RG), Clover (CV) |
+
+**Privacy:** management sees when and where an alert happened, what kind it was, and the gas readings behind a fire alert. Photos, video clips, the live camera and face-match results stay on the homeowner's phone and never appear in this account.
+
+**Demo data:** the homes, owners and alerts are simulated in `src/data/elmina.ts`. The home counts are homes with a ReWatt node, not the size of each phase. The precinct pins use their OpenStreetMap positions. Intruder and face-hidden alerts only come from armed homes.
+
+**Demo shortcut:** on any Elmina page, press **F** to raise a fire alarm or **I** to raise an intruder alarm in unit V3-006 of Elmina Valley 3. The alert appears at once, and a reload clears it.
+
 ## Data: demo
 
 All figures are simulated. They are not measured.

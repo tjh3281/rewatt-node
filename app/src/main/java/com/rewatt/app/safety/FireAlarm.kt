@@ -40,7 +40,7 @@ class FireAlarm(
             if (mutableState.value.active) return@launch
             val now = System.currentTimeMillis()
             mutableState.value = FireAlarmState(true, vocIndex, noxIndex, now, test)
-            outputs.begin(AlarmReason.FIRE, torch = { on -> torch.set(on) }, torchRestore = { torch.set(false) })
+            outputs.begin(AlarmReason.FIRE, torch = { on -> torch.set(on) }, torchRestore = { torch.release() })
             outputs.startSiren()
             notifier.showFire(mqtt.roomId, vocIndex, noxIndex, test)
             if (publish) publish(vocIndex, noxIndex, now)

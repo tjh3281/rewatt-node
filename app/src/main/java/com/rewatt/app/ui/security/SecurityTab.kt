@@ -140,6 +140,8 @@ fun SecurityHistorySection(viewModel: SecurityViewModel, compact: Boolean = fals
         if (finished.isEmpty()) {
             Text(stringResource(R.string.sec_history_empty), fontSize = if (compact) 11.sp else 13.sp, color = Muted)
         }
+        // Debug hook: stays set until the report is closed, so a recreated activity opens it again.
+        if (DebugOpenReport.pending && openEvent == null && finished.isNotEmpty()) openEvent = finished.first()
         finished.forEach { event ->
             if (compact) CompactEventRow(event = event, onClick = { openEvent = event }) else EventRow(event = event, onClick = { openEvent = event })
         }
@@ -147,15 +149,19 @@ fun SecurityHistorySection(viewModel: SecurityViewModel, compact: Boolean = fals
     }
 
     openEvent?.let { event ->
-        EventDetailDialog(
+        EventReportDialog(
             event = event,
             clips = viewModel.clipFiles(event.id),
             photos = viewModel.photoFiles(event.id),
             onDelete = {
                 viewModel.deleteEvent(event.id)
+                DebugOpenReport.pending = false
                 openEvent = null
             },
-            onClose = { openEvent = null },
+            onClose = {
+                DebugOpenReport.pending = false
+                openEvent = null
+            },
         )
     }
 }
@@ -505,7 +511,7 @@ private fun scoreSuffix(score: Float?, confidence: Float?): String = when {
 }
 
 @Composable
-private fun resultLabel(result: EventResult): String = stringResource(
+internal fun resultLabel(result: EventResult): String = stringResource(
     when (result) {
         EventResult.NO_PERSON -> R.string.sec_result_no_person
         EventResult.NO_FACE -> R.string.sec_result_no_face
@@ -632,89 +638,6 @@ private fun CompactEventRow(event: SecurityEvent, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun EventDetailDialog(
-    event: SecurityEvent,
-    clips: List<File>,
-    photos: List<File>,
-    onDelete: () -> Unit,
-    onClose: () -> Unit,
-) {
-    var clipIndex by remember { mutableStateOf(0) }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color.White)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM).format(Date(event.startedAtMillis)),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = Ink,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.sec_close)) }
-            }
-            Text(resultLabel(event.result), fontWeight = FontWeight.Bold, color = if (event.result == EventResult.STRANGER) Danger else Muted)
-
-            if (clips.isNotEmpty()) {
-                if (clips.size > 1) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        clips.indices.forEach { i ->
-                            OutlinedButton(onClick = { clipIndex = i }) {
-                                Text(stringResource(R.string.sec_clip_part, i + 1), fontWeight = if (i == clipIndex) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        }
-                    }
-                }
-                val path = clips[clipIndex.coerceIn(clips.indices)].absolutePath
-                AndroidView(
-                    modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(14.dp)).background(Color.Black),
-                    factory = { ctx ->
-                        VideoView(ctx).apply {
-                            setMediaController(MediaController(ctx).also { it.setAnchorView(this) })
-                        }
-                    },
-                    update = { view ->
-                        if (view.tag != path) {
-                            view.tag = path
-                            view.setVideoPath(path)
-                            view.start()
-                        }
-                    },
-                )
-            }
-
-            if (photos.isNotEmpty()) {
-                Text(stringResource(R.string.sec_photos), fontWeight = FontWeight.Bold, color = Ink)
-                photos.forEach { photo ->
-                    FileImage(
-                        path = photo.absolutePath,
-                        maxSide = 1200,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.FillWidth,
-                    )
-                }
-            }
-
-            OutlinedButton(
-                onClick = onDelete,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger),
-            ) {
-                Text(stringResource(R.string.sec_delete), fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
 /** One registered person: name, photo count, thumbnails (each deletable), add photos / delete person. */
 @Composable
 private fun PersonRow(
@@ -776,7 +699,7 @@ private fun PersonRow(
 }
 
 @Composable
-private fun FileImage(
+internal fun FileImage(
     path: String,
     maxSide: Int,
     modifier: Modifier = Modifier,

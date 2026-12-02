@@ -11,7 +11,9 @@ import android.provider.Settings
 import androidx.camera.core.Preview
 import androidx.camera.view.PreviewView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
@@ -223,9 +225,15 @@ fun SensorScreen(
     /** SECURITY tab pieces placed around the camera box it shares with ENERGY. */
     securityParts: SecurityTabParts = SecurityTabParts(),
     fireAlarmState: FireAlarmState = FireAlarmState(),
-    settingsSecurityContent: @Composable () -> Unit = {},
+    /** extrasAtBottom = true: leave out Temperature adjustment + Siren volume (shown at the page bottom). */
+    settingsSecurityContent: @Composable (extrasAtBottom: Boolean) -> Unit = {},
     /** Settings: the Room 1 lights' smart plug (login / IP backup). */
     settingsSmartPlugContent: @Composable () -> Unit = {},
+    /** Settings: Temperature adjustment and Siren volume (landscape: at the bottom of the page). */
+    settingsTemperatureContent: @Composable () -> Unit = {},
+    settingsSirenVolumeContent: @Composable () -> Unit = {},
+    /** Hidden: long press on the FIRE (true) / SECURITY (false) tab icon sounds that alarm. */
+    onAlarmLongPress: (fire: Boolean) -> Unit = {},
     energyState: EnergyUiState = EnergyUiState(),
     onLivePreviewSurface: (Preview.SurfaceProvider, Boolean) -> Unit = { _, _ -> },
     /** Live headcount: called with each frame the camera box is showing (see [LivePreview]). */
@@ -299,6 +307,7 @@ fun SensorScreen(
                 } else {
                     null
                 },
+                onAlarmLongPress = { tab -> onAlarmLongPress(tab == StitchTab.FIRE) },
             )
         },
     ) { paddingValues ->
@@ -339,6 +348,8 @@ fun SensorScreen(
                         onOpenSetupGuide = onOpenSetupGuide,
                         securitySettingsContent = settingsSecurityContent,
                         smartPlugContent = settingsSmartPlugContent,
+                        temperatureContent = settingsTemperatureContent,
+                        sirenVolumeContent = settingsSirenVolumeContent,
                         diagnosticsContent = {
                             DiagnosticsSection(
                                 uiState = uiState,
@@ -453,6 +464,8 @@ private fun StitchBottomBar(
     onTabSelected: (StitchTab) -> Unit,
     /** Shown just left of the menu, in the same floating-pill style (ENERGY in landscape). */
     leading: (@Composable () -> Unit)? = null,
+    /** Hidden: a long press on the FIRE or SECURITY tab sounds that alarm (siren + full-screen alert). */
+    onAlarmLongPress: (StitchTab) -> Unit = {},
 ) {
     val pill = RoundedCornerShape(50)
     Box(
@@ -505,12 +518,18 @@ private fun StitchBottomBar(
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .clip(pill)
-                                .selectable(
-                                    selected = selected,
+                                .semantics { this.selected = selected }
+                                .combinedClickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                     role = Role.Tab,
                                     onClick = { onTabSelected(tab) },
+                                    // Hidden alarm trigger: FIRE and SECURITY only.
+                                    onLongClick = if (tab == StitchTab.FIRE || tab == StitchTab.SECURITY) {
+                                        { onAlarmLongPress(tab) }
+                                    } else {
+                                        null
+                                    },
                                 ),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1232,6 +1251,9 @@ private fun CameraTabs(
     }
 }
 
+/** Live face boxes not refreshed for this long are hidden (the live check stopped sending frames). */
+private const val LIVE_FACES_STALE_MS = 2_000L
+
 /** Left inset of the Room card's content (the ceiling light lines up with the room name). */
 private val ROOM_CARD_START = 18.dp
 
@@ -1801,7 +1823,10 @@ private fun SharedCameraBox(
     val frontCamera by previewHub.frontCamera.collectAsStateWithLifecycle()
     // While armed the camera service is up, so SECURITY shows the live view even without occupancy capture.
     val cameraOn = perception.isRunning || (!energyTab && securityState.armed)
-    val liveCheck = !energyTab && securityState.liveActive
+    // Face boxes only while the live check is really delivering frames: a result older than
+    // LIVE_FACES_STALE_MS is never left frozen on the preview (whatever stopped the stream).
+    val liveCheck = !energyTab && securityState.liveActive &&
+        nowMillis - securityState.liveUpdatedAtMillis <= LIVE_FACES_STALE_MS
     val frame = perception.latestFrame
     val showPhoto = energyTab && frame != null && energy.photoPinned && !energy.capturing
     val liveShown = cameraOn && !showPhoto
@@ -2634,9 +2659,12 @@ private fun StitchSettingsTab(
     uiState: SensorNodeUiState,
     onUpdateMqttConfig: (String, Int, String, String, String) -> Unit,
     onOpenSetupGuide: () -> Unit,
-    securitySettingsContent: @Composable () -> Unit,
+    /** true = Temperature adjustment + Siren volume are shown at the page bottom, so leave them out. */
+    securitySettingsContent: @Composable (extrasAtBottom: Boolean) -> Unit,
     smartPlugContent: @Composable () -> Unit,
     diagnosticsContent: @Composable () -> Unit,
+    temperatureContent: @Composable () -> Unit,
+    sirenVolumeContent: @Composable () -> Unit,
 ) {
     var diagnosticsExpanded by rememberSaveable { mutableStateOf(false) }
     var host by remember { mutableStateOf(uiState.mqttState.brokerHost) }
@@ -2808,6 +2836,9 @@ private fun StitchSettingsTab(
         // Wide screen (landscape): the sections spread over two columns across the whole width, so no
         // empty space is left on the left and right.
         val twoColumns = maxWidth >= 700.dp
+        // Landscape: Temperature adjustment + Siren volume sit at the bottom of the page instead of
+        // inside the security settings (portrait keeps them above Match strictness).
+        val landscape = maxWidth > maxHeight
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -2830,16 +2861,23 @@ private fun StitchSettingsTab(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         // Security camera settings + permissions (moved here from the SECURITY tab)
-                        securitySettingsContent()
+                        securitySettingsContent(true)
                         diagnostics()
                     }
                 }
+                // Bottom of the page: Temperature adjustment, then Siren volume below it.
+                temperatureContent()
+                sirenVolumeContent()
             } else {
                 mqttSection()
                 smartPlugContent()
                 guideButton()
-                securitySettingsContent()
+                securitySettingsContent(landscape)
                 diagnostics()
+                if (landscape) {
+                    temperatureContent()
+                    sirenVolumeContent()
+                }
             }
             Spacer(Modifier.height(8.dp))
         }

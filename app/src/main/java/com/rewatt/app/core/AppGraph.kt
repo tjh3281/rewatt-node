@@ -127,7 +127,7 @@ class AppGraph(context: Context) {
 
     // ── Fire (optional SGP41 gas sensor) ──
     val torchRouter: TorchRouter by lazy {
-        TorchRouter(appContext)
+        TorchRouter(appContext, livePreviewHub)
     }
 
     val fireMonitor: FireMonitor by lazy {

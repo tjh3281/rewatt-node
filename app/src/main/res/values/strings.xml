@@ -274,6 +274,7 @@
     <string name="alarm_ringing_label">RINGING</string>
     <string name="alarm_captured">CAPTURED</string>
     <string name="alarm_embedding_stored">Facial embedding stored for police report</string>
+    <string name="alarm_management_alerted">Property management has been alerted</string>
     <string name="recording_notice_title">You are being recorded</string>    <string name="recording_notice_text">Person detected in %1$s · recording for security</string>
     <string name="cctv_resume_title">CCTV paused</string>
     <string name="cctv_resume_text">Open ReWatt to resume the security camera.</string>
@@ -314,6 +315,29 @@
     <string name="sec_close">Close</string>
     <string name="sec_clip_part">Clip %1$d</string>
     <string name="sec_photos">Photos</string>
+    <string name="sec_report_title">INCIDENT REPORT</string>
+    <string name="sec_report_id">Report #%1$s</string>
+    <string name="sec_report_summary">Summary</string>
+    <string name="sec_report_started">Started</string>
+    <string name="sec_report_duration">Duration</string>
+    <string name="sec_report_result">Result</string>
+    <string name="sec_report_match">Closest FAMILY match</string>
+    <string name="sec_report_torch">Torch</string>
+    <string name="sec_report_alarm">Alarm dismissed</string>
+    <string name="sec_report_sent">Sent to monitoring</string>
+    <string name="sec_report_evidence">Evidence</string>
+    <string name="sec_report_evidence_value">%1$d clip · %2$d photo · %3$s</string>
+    <string name="sec_report_yes">Yes</string>
+    <string name="sec_report_no">No</string>
+    <string name="sec_report_used">Used</string>
+    <string name="sec_report_not_used">Not used</string>
+    <string name="sec_report_not_dismissed">Not dismissed</string>
+    <string name="sec_report_in_progress">In progress</string>
+    <string name="sec_report_no_evidence">No clip or photo was saved for this event.</string>
+    <string name="sec_report_photo">Photo %1$d</string>
+    <string name="sec_report_delete_title">Delete this report?</string>
+    <string name="sec_report_delete_body">Its clips and photos will be removed from this phone.</string>
+    <string name="sec_report_cancel">Cancel</string>
     <string name="sec_perm_fullscreen">Allow full-screen alerts so the red alert can wake the screen.</string>
     <string name="sec_perm_camera">Camera permission is needed for the security camera.</string>
     <string name="sec_perm_mic">Microphone not allowed — clips will have no sound.</string>

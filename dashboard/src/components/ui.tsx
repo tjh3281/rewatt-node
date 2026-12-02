@@ -68,9 +68,10 @@ export function Kpi({ label, value, unit, sub, icon, tone = 'neutral' }: { label
   );
 }
 
-export function PageHead({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHead({ title, subtitle, actions, logo }: { title: string; subtitle?: ReactNode; actions?: ReactNode; logo?: string }) {
   return (
     <div className="page-head">
+      {logo && <img className="page-logo" src={logo} alt="" />}
       <div>
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}

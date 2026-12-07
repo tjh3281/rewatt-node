@@ -27,18 +27,18 @@ export const APP_RULES = {
 
 /**
  * Who is signed in: the campus facility admin (public space), a home owner (private space), or the
- * residence management of a city (fire and security of every home, no camera media).
+ * residence management of the City of Elmina (fire and security of every home, no camera media).
  */
 export type AccountId = 'campus' | 'home' | 'elmina';
 
 export const ACCOUNTS: Record<AccountId, { name: string; place: string; initials: string; start: string; logo?: string }> = {
   campus: { name: 'Facility Admin', place: 'Universiti Malaya', initials: 'FA', start: '/', logo: '/um-crest.png' },
   home: { name: 'Home Owner', place: 'My Home', initials: 'HO', start: '/home' },
-  elmina: { name: 'City Management', place: 'Harmony City', initials: 'CM', start: '/city' },
+  elmina: { name: 'Elmina Management', place: 'City of Elmina · Sime Darby Property', initials: 'EM', start: '/elmina', logo: '/sdp-logo.png' },
 };
 
 /** The account every visit opens as. */
-export const DEFAULT_ACCOUNT: AccountId = 'campus';
+export const DEFAULT_ACCOUNT: AccountId = 'elmina';
 
 interface Store {
   account: AccountId;
@@ -108,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState<Settings>(() => load('rw.settings', DEFAULT_SETTINGS));
   const [overrides, setOverrides] = useState<Overrides>(() => load<Overrides>('rw.overrides', {}));
   const [alarm, setAlarm] = useState<AlarmState | null>(null);
-  // Every visit opens as the Universiti Malaya facility admin; switching accounts lasts until the page is reloaded.
+  // Every visit opens as Elmina Management; switching accounts lasts until the page is reloaded.
   const [account, setAccount] = useState<AccountId>(DEFAULT_ACCOUNT);
   const [acks, setAcks] = useState<Record<string, number>>(() => load<Record<string, number>>('rw.elmina.acks', {}));
   const acknowledge = useCallback((id: string) => {

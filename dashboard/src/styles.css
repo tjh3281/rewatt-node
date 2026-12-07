@@ -243,14 +243,14 @@ p {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-/* Place logo beside the page title (e.g. the university crest). */
+/* Place logo beside the page title (e.g. the City of Elmina emblem). */
 .page-head .page-logo {
   height: 56px;
   width: auto;
   align-self: center;
   flex: none;
 }
-/* Place logo in the top bar chip (e.g. the university crest). */
+/* Place emblem in the top bar chip (City of Elmina). */
 .chip-btn .chip-logo {
   height: 22px;
   width: auto;
@@ -1894,7 +1894,7 @@ th.right {
   }
 }
 
-/* ── City Management (residence safety) ───────────────────────────────── */
+/* ── Elmina Management (residence safety) ───────────────────────────────── */
 .avatar.logo {
   background: #fff;
   box-shadow: inset 0 0 0 1px var(--line);
@@ -1904,6 +1904,26 @@ th.right {
   width: 82%;
   height: 82%;
   object-fit: contain;
+}
+.sidebar-partner {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--muted);
+}
+.sidebar-partner img {
+  height: 30px;
+  width: auto;
+}
+.sidebar-partner b {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
 }
 .elmina-name {
   color: #b91c1c;
@@ -2134,8 +2154,11 @@ th.right {
   .elmina-banner-row {
     flex-wrap: wrap;
   }
+  .sidebar-partner {
+    display: none;
+  }
 }
-/* ── Contact owner (city) ─────────────────────────────────────────────── */
+/* ── Contact owner (Elmina) ─────────────────────────────────────────────── */
 .contact-card {
   display: flex;
   align-items: center;

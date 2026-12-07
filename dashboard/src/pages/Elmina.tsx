@@ -34,7 +34,7 @@ const LEVEL_META: Record<PrecinctLevel, { label: string; tone: Tone; icon: strin
   clear: { label: 'All clear', tone: 'good', icon: 'check_circle' },
 };
 
-/** Everything the city pages share: alerts, what is going on now, and every home's live state. */
+/** Everything the Elmina pages share: alerts, what is going on now, and every home's live state. */
 function useElmina() {
   const { now } = useStore();
   const all = useElminaIncidents();
@@ -251,8 +251,9 @@ export function ElminaOverview() {
   return (
     <>
       <PageHead
+        logo="/elmina-emblem.png"
         title={ELMINA.name}
-        subtitle={`Residence safety · ${PRECINCTS.length} precincts · ${num(TOTAL_HOMES)} homes protected by ReWatt · ${ELMINA.management}`}
+        subtitle={`Residence safety · ${PRECINCTS.length} precincts · ${num(TOTAL_HOMES)} homes protected by ReWatt · ${ELMINA.developer}`}
       />
       <AlarmBanner active={active} />
 
@@ -305,7 +306,7 @@ export function ElminaOverview() {
           title="Latest safety alerts"
           subtitle="Newest first · fire and security from every home"
           right={
-            <Link to="/city/alerts" className="btn small">
+            <Link to="/elmina/alerts" className="btn small">
               View all
             </Link>
           }
@@ -326,7 +327,7 @@ export function ElminaOverview() {
               );
               const ph = homes[p.id];
               return (
-                <Link to={`/city/precincts?p=${p.id}`} className="row clickable-row" key={p.id}>
+                <Link to={`/elmina/precincts?p=${p.id}`} className="row clickable-row" key={p.id}>
                   <span className={`status-icon tone-${LEVEL_META[level].tone}`}>
                     <Icon name={LEVEL_META[level].icon} fill />
                   </span>
@@ -423,11 +424,11 @@ function PrecinctDetail({ precinct, homes, all, active, onClose }: { precinct: P
         </div>
       ))}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Link to={`/city/precincts?p=${precinct.id}`} className="btn primary small" style={{ flex: 1 }}>
+        <Link to={`/elmina/precincts?p=${precinct.id}`} className="btn primary small" style={{ flex: 1 }}>
           <Icon name="holiday_village" />
           Open {precinct.name}
         </Link>
-        <Link to={`/city/alerts?p=${precinct.id}`} className="btn small">
+        <Link to={`/elmina/alerts?p=${precinct.id}`} className="btn small">
           Alerts
         </Link>
       </div>
@@ -447,7 +448,7 @@ export function ElminaAlerts() {
   const groupCount = (g: Filter) => all.filter((i) => (g === 'all' || KIND_META[i.kind].group === g) && (!precinct || i.precinctId === precinct)).length;
   return (
     <>
-      <PageHead title="Live alerts" subtitle={`Every fire and security alert from the homes of ${ELMINA.name} · last 7 days · updates live`} />
+      <PageHead title="Live alerts" subtitle="Every fire and security alert from the homes of Elmina · last 7 days · updates live" />
       <AlarmBanner active={active} />
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <Seg<Filter>
@@ -666,7 +667,7 @@ export function ElminaSecurity() {
       <PageHead title="Security" subtitle="Intruder alerts from armed homes · the face check runs on each home's phone, no footage is shared" />
       <AlarmBanner active={active.filter((a) => a.kind === 'intruder')} />
       <div className="kpis">
-        <Kpi label="Homes armed now" icon="shield" tone="ink" value={`${armed}/${TOTAL_HOMES}`} sub={pct(armed / TOTAL_HOMES, 0) + ' of all homes'} />
+        <Kpi label="Homes armed now" icon="shield" tone="ink" value={`${armed}/${TOTAL_HOMES}`} sub={pct(armed / TOTAL_HOMES, 0) + ' of Elmina homes'} />
         <Kpi label="Intruder alarms" icon="gpp_maybe" tone="danger" value={week.intruder} sub="Unknown or masked face · 7 days" />
         <Kpi label="Face hidden" icon="person_alert" tone="warn" value={week.noFace} sub="Person seen, face not shown · 7 days" />
         <Kpi label="Nodes offline" icon="wifi_off" tone={offline ? 'warn' : 'good'} value={offline} sub={offline ? 'Check with the homeowner' : 'Every home reporting'} />
@@ -724,7 +725,7 @@ export function ElminaPrecincts() {
         <Seg<string>
           value={precinct.id}
           onChange={(id) => setParam(id)}
-          options={PRECINCTS.map((p) => ({ id: p.id, label: p.name, count: active.filter((a) => a.precinctId === p.id && a.kind !== 'offline').length || undefined }))}
+          options={PRECINCTS.map((p) => ({ id: p.id, label: p.name.replace('Elmina ', ''), count: active.filter((a) => a.precinctId === p.id && a.kind !== 'offline').length || undefined }))}
         />
       </div>
       <div className="grid cols-main">

@@ -28,7 +28,7 @@ Faculties that are "Baseline only" show their audit estimate and what ReWatt wou
 
 ## Accounts
 
-The dashboard always opens as Elmina Management. Switch accounts from the menu at the top right; a reload goes back to Elmina Management.
+The dashboard always opens as the Facility Admin of Universiti Malaya. Switch accounts from the menu at the top right; a reload goes back to the Facility Admin.
 
 | Account | Sees |
 |---|---|

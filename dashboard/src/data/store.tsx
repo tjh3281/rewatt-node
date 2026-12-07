@@ -38,7 +38,7 @@ export const ACCOUNTS: Record<AccountId, { name: string; place: string; initials
 };
 
 /** The account every visit opens as. */
-export const DEFAULT_ACCOUNT: AccountId = 'elmina';
+export const DEFAULT_ACCOUNT: AccountId = 'campus';
 
 interface Store {
   account: AccountId;
@@ -108,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState<Settings>(() => load('rw.settings', DEFAULT_SETTINGS));
   const [overrides, setOverrides] = useState<Overrides>(() => load<Overrides>('rw.overrides', {}));
   const [alarm, setAlarm] = useState<AlarmState | null>(null);
-  // Every visit opens as Elmina Management; switching accounts lasts until the page is reloaded.
+  // Every visit opens as the Universiti Malaya facility admin; switching accounts lasts until the page is reloaded.
   const [account, setAccount] = useState<AccountId>(DEFAULT_ACCOUNT);
   const [acks, setAcks] = useState<Record<string, number>>(() => load<Record<string, number>>('rw.elmina.acks', {}));
   const acknowledge = useCallback((id: string) => {

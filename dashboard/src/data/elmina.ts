@@ -1,7 +1,7 @@
 import { H, M, hash, rng } from './sim';
 
 /**
- * Elmina Management (City of Elmina, Sime Darby Property): the residence-safety view. Demo data only:
+ * City Management: the residence-safety view of a city's homes. Demo data only:
  * every home, reading and alert here is simulated, seeded so it stays the same between reloads.
  *
  * Privacy: management sees WHEN, WHERE (precinct and unit) and WHAT kind of alert. Photos, video
@@ -33,57 +33,57 @@ export interface Precinct {
   side: 'left' | 'right' | 'below' | 'above';
 }
 
-export const ELMINA = { name: 'City of Elmina', short: 'Elmina', developer: 'Sime Darby Property', city: 'Shah Alam' };
+/** The city shown on the management pages (a general name, not a real developer's township). */
+export const ELMINA = { name: 'Harmony City', short: 'Harmony City', management: 'City Management' };
 
 const numbered = (name: string, code: string, homes: number[], words = false): Phase[] =>
   homes.map((h, i) => ({ name: `${name} ${words ? WORDS[i] : i + 1}`, code: `${code}${i + 1}`, homes: h }));
 const WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
 
 /**
- * The completed residential precincts of the City of Elmina (CCC issued, homes handed over and lived
- * in). Home counts are the homes with a ReWatt node, not the size of each phase.
+ * The completed residential precincts of the city (homes handed over and lived in). Home counts are the homes with a ReWatt node, not the size of each phase.
  */
 export const PRECINCTS: Precinct[] = (
   [
     {
       id: 'valley',
-      name: 'Elmina Valley',
+      name: 'Valley Heights',
       type: 'Double-storey link homes',
       phasesText: 'Phases 1–5',
-      phases: numbered('Elmina Valley', 'V', [12, 10, 11, 9, 8]),
+      phases: numbered('Valley Heights', 'V', [12, 10, 11, 9, 8]),
       position: [3.1704, 101.5033],
       side: 'left',
     },
     {
       id: 'green',
-      name: 'Elmina Green',
+      name: 'Green Park',
       type: 'Double-storey link and superlink homes',
       phasesText: 'Phases 1–7 (One to Seven)',
-      phases: numbered('Elmina Green', 'G', [9, 8, 8, 10, 9, 7, 6], true).map((p, i) => (i === 6 ? { ...p, note: 'Keys handed over in 2025' } : p)),
+      phases: numbered('Green Park', 'G', [9, 8, 8, 10, 9, 7, 6], true).map((p, i) => (i === 6 ? { ...p, note: 'Keys handed over in 2025' } : p)),
       position: [3.2075, 101.4975],
       side: 'right',
     },
     {
       id: 'ilham',
-      name: 'Ilham Residence',
+      name: 'Hillside Residence',
       type: 'Gated and guarded freehold strata terrace and twin homes',
-      phasesText: 'Phases 1–3 · Elmina Grove, Elmina East',
-      phases: numbered('Ilham Residence', 'IR', [14, 12, 10]),
+      phasesText: 'Phases 1–3 · North and East',
+      phases: numbered('Hillside Residence', 'HR', [14, 12, 10]),
       gated: true,
       position: [3.1872, 101.5262],
       side: 'right',
     },
     {
       id: 'gardens',
-      name: 'Elmina Gardens',
-      type: 'Established landed homes, Elmina East',
-      phasesText: 'Reesia · Tiana · Keana · Regalia · Clover',
+      name: 'The Gardens',
+      type: 'Established landed homes, east side',
+      phasesText: 'Rosewood · Tamarind · Kenanga · Ridgeview · Cove',
       phases: [
-        { name: 'Reesia', code: 'RS', homes: 8 },
-        { name: 'Tiana', code: 'TN', homes: 6 },
-        { name: 'Keana', code: 'KN', homes: 7 },
-        { name: 'Regalia', code: 'RG', homes: 5 },
-        { name: 'Clover', code: 'CV', homes: 6 },
+        { name: 'Rosewood', code: 'RS', homes: 8 },
+        { name: 'Tamarind', code: 'TN', homes: 6 },
+        { name: 'Kenanga', code: 'KN', homes: 7 },
+        { name: 'Ridgeview', code: 'RG', homes: 5 },
+        { name: 'Cove', code: 'CV', homes: 6 },
       ],
       position: [3.1912, 101.5182],
       side: 'left',
@@ -92,7 +92,7 @@ export const PRECINCTS: Precinct[] = (
 ).map((p) => ({ ...p, homes: p.phases.reduce((s, ph) => s + ph.homes, 0) }));
 
 export const ELMINA_CENTER: [number, number] = [3.188, 101.511];
-/** Where the big "City of Elmina" name sits on the map (open ground between the precincts). */
+/** Where the big city name sits on the map (open ground between the precincts). */
 export const ELMINA_LABEL_AT: [number, number] = [3.1835, 101.5055];
 
 export const precinctById = (id: string | null | undefined) => PRECINCTS.find((p) => p.id === id);
@@ -103,9 +103,9 @@ export const unitCode = (ph: Phase, n: number) => `${ph.code}-${String(n).padSta
 /** Every ReWatt home: unit, precinct and phase. */
 export const UNITS = PRECINCTS.flatMap((p) => p.phases.flatMap((ph) => Array.from({ length: ph.homes }, (_, i) => ({ unit: unitCode(ph, i + 1), precinct: p, phase: ph }))));
 const UNIT_INDEX = new Map(UNITS.map((u) => [u.unit, u]));
-/** The phase a unit belongs to (for "Elmina Valley 3", "Reesia", …). */
+/** The phase a unit belongs to (for "Valley Heights 3", "Rosewood", …). */
 export const phaseOf = (unit: string) => UNIT_INDEX.get(unit)?.phase;
-/** Where a unit is, for alert lines: its phase, e.g. "Elmina Valley 3", "Ilham Residence 2" or "Reesia". */
+/** Where a unit is, for alert lines: its phase, e.g. "Valley Heights 3", "Hillside Residence 2" or "Rosewood". */
 export const placeOf = (unit: string) => UNIT_INDEX.get(unit)?.phase.name ?? '';
 
 /**
@@ -126,7 +126,7 @@ export interface Incident {
   nox?: number;
   /** Management acknowledged it (seeded for older alerts; tapped for recent ones). */
   ackAt?: number;
-  /** Raised from the demo shortcut (F / I on the Elmina pages). */
+  /** Raised from the demo shortcut (F / I on the city pages). */
   injected?: boolean;
 }
 
@@ -218,7 +218,7 @@ export const isActive = (i: Incident, now: number) => i.start <= now && now < i.
 export interface HomeLive {
   unit: string;
   precinctId: string;
-  /** Phase name, e.g. "Elmina Valley 3" or "Reesia". */
+  /** Phase name, e.g. "Valley Heights 3" or "Rosewood". */
   phase: string;
   online: boolean;
   armed: boolean;
@@ -297,7 +297,7 @@ export function ownerOf(unit: string): Owner {
   return { name, phone, alternate: { name: alt, relation, phone: phoneNo(r) } };
 }
 
-/** A demo alert raised now (F = fire, I = intruder), in a home of Elmina Valley 3. */
+/** A demo alert raised now (F = fire, I = intruder), in a home of Valley Heights 3. */
 export function demoIncident(kind: 'fire' | 'intruder', now: number): Incident {
   const p = PRECINCTS[0];
   return {

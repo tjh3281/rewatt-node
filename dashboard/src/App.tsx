@@ -33,12 +33,12 @@ export function App() {
           <Routes>
             <Route path="/" element={<Campus />} />
             <Route path="/settings" element={<Settings />} />
-            {/* Elmina Management: residence fire and security only (no energy, no camera media). */}
-            <Route path="/elmina" element={<ElminaOverview />} />
-            <Route path="/elmina/alerts" element={<ElminaAlerts />} />
-            <Route path="/elmina/fire" element={<ElminaFire />} />
-            <Route path="/elmina/security" element={<ElminaSecurity />} />
-            <Route path="/elmina/precincts" element={<ElminaPrecincts />} />
+            {/* City Management: residence fire and security only (no energy, no camera media). */}
+            <Route path="/city" element={<ElminaOverview />} />
+            <Route path="/city/alerts" element={<ElminaAlerts />} />
+            <Route path="/city/fire" element={<ElminaFire />} />
+            <Route path="/city/security" element={<ElminaSecurity />} />
+            <Route path="/city/precincts" element={<ElminaPrecincts />} />
             <Route path="/:fac" element={<FacultyRoute page={(f) => <Command key={f.id} fac={f} />} />} />
             <Route path="/:fac/cameras" element={<FacultyRoute page={(f) => <Cameras key={f.id} fac={f} />} />} />
             <Route path="/:fac/ghost-rooms" element={<FacultyRoute page={(f) => <Ghost key={f.id} fac={f} />} />} />

@@ -20,7 +20,7 @@ export interface PrecinctPin {
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
- * The City of Elmina on an OpenStreetMap map, one pin per precinct: green all clear, amber caution,
+ * The city on an OpenStreetMap map, one pin per precinct: green all clear, amber caution,
  * red (pulsing) alarm, with a badge per kind of alert going on now. Tapping a pin selects it; tapping
  * the map clears it. Same look as the UM campus map.
  */
@@ -137,7 +137,7 @@ export function ElminaMap({
 
   return (
     <section className="campus-map" ref={section}>
-      <div ref={box} className="campus-map-canvas" aria-label="Map of the City of Elmina with ReWatt homes" />
+      <div ref={box} className="campus-map-canvas" aria-label={`Map of ${ELMINA.name} with ReWatt homes`} />
       {overlay && <div className="campus-map-overlay">{overlay}</div>}
       {detail && <div className="campus-map-detail">{detail}</div>}
       <div className="campus-map-legend">

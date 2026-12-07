@@ -15,17 +15,17 @@ function template(i: Incident | undefined, unit: string, precinct: string): stri
   const at = i ? ` at ${clock(i.start)}` : '';
   switch (i?.kind) {
     case 'fire':
-      return `Elmina Management: the fire alarm went off at ${where}${at}. Our team is on the way. Please call us back or reply to let us know you are safe.`;
+      return `City Management: the fire alarm went off at ${where}${at}. Our team is on the way. Please call us back or reply to let us know you are safe.`;
     case 'gas':
-      return `Elmina Management: the smoke / gas sensor at ${where} read above normal${at}. Please check the kitchen and let us know if you need help.`;
+      return `City Management: the smoke / gas sensor at ${where} read above normal${at}. Please check the kitchen and let us know if you need help.`;
     case 'intruder':
-      return `Elmina Management: the intruder alarm went off at ${where}${at}. Our guards are checking the unit. Please call us back as soon as you can.`;
+      return `City Management: the intruder alarm went off at ${where}${at}. Our guards are checking the unit. Please call us back as soon as you can.`;
     case 'no_face':
-      return `Elmina Management: someone with their face hidden was seen at ${where}${at}. Please check your ReWatt app and let us know if you recognise them.`;
+      return `City Management: someone with their face hidden was seen at ${where}${at}. Please check your ReWatt app and let us know if you recognise them.`;
     case 'offline':
-      return `Elmina Management: the ReWatt node at ${where} stopped reporting${at}. Please check that the phone is plugged in and on Wi-Fi.`;
+      return `City Management: the ReWatt node at ${where} stopped reporting${at}. Please check that the phone is plugged in and on Wi-Fi.`;
     default:
-      return `Elmina Management: hello, this is the management office about ${where}. Please call us back when you can.`;
+      return `City Management: hello, this is the management office about ${where}. Please call us back when you can.`;
   }
 }
 

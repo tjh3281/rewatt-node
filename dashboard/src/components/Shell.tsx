@@ -62,18 +62,18 @@ function navItems(fac: FacultyDef, ghosts: number) {
   ];
 }
 
-/** Elmina Management: fire and security of the residences only. */
+/** City Management: fire and security of the residences only. */
 function elminaNavItems(unacked: number, ringing: number) {
   return [
-    { to: '/elmina', icon: 'dashboard', label: 'Overview', end: true, badge: ringing },
-    { to: '/elmina/alerts', icon: 'notifications_active', label: 'Live Alerts', badge: unacked },
-    { to: '/elmina/fire', icon: 'local_fire_department', label: 'Fire Safety' },
-    { to: '/elmina/security', icon: 'shield', label: 'Security' },
-    { to: '/elmina/precincts', icon: 'contact_phone', label: 'Homes & Contacts' },
+    { to: '/city', icon: 'dashboard', label: 'Overview', end: true, badge: ringing },
+    { to: '/city/alerts', icon: 'notifications_active', label: 'Live Alerts', badge: unacked },
+    { to: '/city/fire', icon: 'local_fire_department', label: 'Fire Safety' },
+    { to: '/city/security', icon: 'shield', label: 'Security' },
+    { to: '/city/precincts', icon: 'contact_phone', label: 'Homes & Contacts' },
   ];
 }
 
-/** Alerts still waiting for management, and alarms ringing now (Elmina). */
+/** Alerts still waiting for management, and alarms ringing now (city). */
 function useElminaBadges() {
   const { now } = useStore();
   const all = useElminaIncidents();
@@ -82,7 +82,7 @@ function useElminaBadges() {
   return { unacked, ringing };
 }
 
-/** Elmina demo shortcut: F raises a fire alarm, I an intruder alarm, in a home of Elmina Valley. */
+/** City demo shortcut: F raises a fire alarm, I an intruder alarm, in a home of Valley Heights. */
 function useElminaDemoKeys(enabled: boolean) {
   const { inject } = useStore();
   useEffect(() => {
@@ -127,13 +127,13 @@ export function Shell({ children }: { children: ReactNode }) {
   useElminaDemoKeys(elmina);
 
   // Each account sees only its own space: the home is private, the campus pages are the admin's,
-  // and Elmina Management sees only its residences' safety pages.
+  // and City Management sees only its residences' safety pages.
   useEffect(() => {
     if (elmina) {
-      if (!pathname.startsWith('/elmina')) navigate('/elmina', { replace: true });
+      if (!pathname.startsWith('/city')) navigate('/city', { replace: true });
       return;
     }
-    if (pathname.startsWith('/elmina')) navigate(ACCOUNTS[account].start, { replace: true });
+    if (pathname.startsWith('/city')) navigate(ACCOUNTS[account].start, { replace: true });
     else if (home && !pathname.startsWith('/home') && pathname !== '/settings') navigate('/home', { replace: true });
     else if (!home && pathname.startsWith('/home')) navigate('/', { replace: true });
   }, [account, home, elmina, pathname, navigate]);
@@ -145,7 +145,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <img src="/logo.png" alt="" />
           <span>
             <b>ReWatt</b>
-            <small>{elmina ? 'Residence safety · Elmina' : home ? 'Smart home' : `Energy intelligence · ${CAMPUS.short}`}</small>
+            <small>{elmina ? 'Residence safety' : home ? 'Smart home' : `Energy intelligence · ${CAMPUS.short}`}</small>
           </span>
         </Link>
         {!home && !elmina && (
@@ -166,15 +166,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </NavLink>
         ))}
-        {elmina ? (
-          <div className="sidebar-partner">
-            <img src="/sdp-logo.png" alt="" />
-            <span>
-              Managed by
-              <b>{ELMINA.developer}</b>
-            </span>
-          </div>
-        ) : (
+        {!elmina && (
           <>
             <div className="nav-label">General</div>
             <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
@@ -225,10 +217,10 @@ function Topbar({ fac }: { fac: FacultyDef }) {
         <img src="/logo.png" alt="" />
       </Link>
       {account === 'elmina' ? (
-        // The Overview's own heading already reads "City of Elmina", so the chip only shows on the other pages.
-        location.pathname.replace(/\/$/, '') !== '/elmina' && (
+        // The Overview's own heading already shows the city's name, so the chip only shows on the other pages.
+        location.pathname.replace(/\/$/, '') !== '/city' && (
         <span className="chip-btn" style={{ cursor: 'default' }}>
-          <img className="chip-logo" src="/elmina-emblem.png" alt="" />
+          <Icon name="location_city" />
           <span>
             {ELMINA.name}
             <span className="muted hide-sm" style={{ fontWeight: 500 }}>
@@ -421,7 +413,7 @@ function BottomNav({ fac, ghosts }: { fac: FacultyDef; ghosts: number }) {
   );
 }
 
-/** Phone width, Elmina Management: the same floating pill menu with its five pages. */
+/** Phone width, City Management: the same floating pill menu with its five pages. */
 function ElminaBottomNav({ unacked }: { unacked: number }) {
   const link = (to: string, icon: string, label: string, end = false) => (
     <NavLink to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
@@ -431,11 +423,11 @@ function ElminaBottomNav({ unacked }: { unacked: number }) {
   );
   return (
     <nav className="bottom-nav" aria-label="Main">
-      {link('/elmina', 'dashboard', 'Home', true)}
-      {link('/elmina/alerts', 'notifications_active', unacked ? `Alerts · ${unacked}` : 'Alerts')}
-      {link('/elmina/fire', 'local_fire_department', 'Fire')}
-      {link('/elmina/security', 'shield', 'Security')}
-      {link('/elmina/precincts', 'contact_phone', 'Contacts')}
+      {link('/city', 'dashboard', 'Home', true)}
+      {link('/city/alerts', 'notifications_active', unacked ? `Alerts · ${unacked}` : 'Alerts')}
+      {link('/city/fire', 'local_fire_department', 'Fire')}
+      {link('/city/security', 'shield', 'Security')}
+      {link('/city/precincts', 'contact_phone', 'Contacts')}
     </nav>
   );
 }
